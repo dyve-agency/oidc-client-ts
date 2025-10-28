@@ -1,6 +1,6 @@
 {
-  "name": "oidc-client-ts",
-  "version": "3.3.0",
+  "name": "@zeit-dev/oidc-client-ts",
+  "version": "3.4.0",
   "description": "OpenID Connect (OIDC) & OAuth2 client library",
   "repository": {
     "type": "git",
@@ -39,6 +39,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "js-sha256": "^0.11.1",
     "jwt-decode": "^4.0.0"
   },
   "devDependencies": {

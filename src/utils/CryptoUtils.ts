@@ -1,5 +1,6 @@
 import { Logger } from "./Logger";
 import { JwtUtils } from "./JwtUtils";
+import { sha256 } from "js-sha256";
 
 export interface GenerateDPoPProofOpts {
     url: string;
@@ -15,6 +16,29 @@ const toBase64 = (val: ArrayBuffer): string =>
     btoa([...new Uint8Array(val)]
         .map((chr) => String.fromCharCode(chr))
         .join(""));
+
+function toArrayBuffer(data: ArrayBuffer | ArrayBufferView | string): ArrayBuffer {
+    if (typeof data === "string") return new TextEncoder().encode(data).buffer;
+    if (data instanceof ArrayBuffer) return data;
+    if (ArrayBuffer.isView(data)) {
+        return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+    }
+    throw new TypeError("Expected ArrayBuffer, TypedArray, DataView, or string");
+}
+
+export async function digestSha256(data: ArrayBuffer): Promise<ArrayBuffer> {
+    const ab = toArrayBuffer(data);
+    const subtle = globalThis?.crypto?.subtle;
+
+    if (subtle?.digest) {
+        // Native path
+        return await subtle.digest({ name: "SHA-256" }, ab);
+    }
+
+    // Fallback: js-sha256
+    // It accepts ArrayBuffer/TypedArray/String and can return ArrayBuffer
+    return sha256.arrayBuffer(new Uint8Array(ab));
+}
 
 /**
  * @internal
@@ -54,7 +78,7 @@ export class CryptoUtils {
         try {
             const encoder = new TextEncoder();
             const data = encoder.encode(code_verifier);
-            const hashed = await crypto.subtle.digest("SHA-256", data);
+            const hashed = await digestSha256(data);
             return toBase64(hashed).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         }
         catch (err) {
